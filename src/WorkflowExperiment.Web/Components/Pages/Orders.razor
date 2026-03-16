@@ -319,7 +319,7 @@
             if (response.IsSuccessStatusCode)
             {
                 _success = $"Signal '{FormatSignalName(signal)}' sent.";
-                // State update will arrive via SignalR — no need to refresh manually
+                await RefreshAsync();
             }
             else
             {
