@@ -9,7 +9,7 @@ var serviceBus = builder.AddAzureServiceBus("servicebus")
 serviceBus.AddServiceBusQueue("workflow-queue");
 
 // API project
-builder.AddProject<Projects.WorkflowExperiment_Api>("api")
+var api = builder.AddProject<Projects.WorkflowExperiment_Api>("api")
     .WithReference(temporal)
     .WithReference(serviceBus)
     .WaitFor(temporal)
@@ -21,5 +21,11 @@ builder.AddProject<Projects.WorkflowExperiment_Worker>("worker")
     .WithReference(serviceBus)
     .WaitFor(temporal)
     .WaitFor(serviceBus);
+
+// Blazor web frontend
+builder.AddProject<Projects.WorkflowExperiment_Web>("web")
+    .WithReference(api)
+    .WaitFor(api)
+    .WithExternalHttpEndpoints();
 
 builder.Build().Run();
