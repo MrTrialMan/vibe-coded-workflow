@@ -76,6 +76,9 @@ public class OrderWorkflow
 
     private async Task TransitionAsync(string signal)
     {
+        // Wait for RunAsync to set _input (signals can arrive before RunAsync executes)
+        await Workflow.WaitConditionAsync(() => _input != null);
+
         if (!TransitionTable.TryGetValue((_currentState, signal), out var targetState))
         {
             throw new ApplicationFailureException(
@@ -93,57 +96,62 @@ public class OrderWorkflow
 
     private async Task ExecuteTransitionActivitiesAsync(OrderState from, OrderState to)
     {
+        // Capture values into locals so expression tree evaluation doesn't dereference _input
+        var orderId = _input.OrderId;
+        var email = _input.CustomerEmail;
+        var amount = _input.Amount;
+
         switch (from, to)
         {
             case (OrderState.Pending, OrderState.Confirmed):
                 await Workflow.ExecuteActivityAsync(
-                    (OrderActivities act) => act.SendOrderConfirmationEmailAsync(_input.OrderId, _input.CustomerEmail),
+                    (OrderActivities act) => act.SendOrderConfirmationEmailAsync(orderId, email),
                     DefaultActivityOptions);
                 break;
 
             case (OrderState.Confirmed, OrderState.PaymentProcessed):
                 await Workflow.ExecuteActivityAsync(
-                    (OrderActivities act) => act.ChargePaymentAsync(_input.OrderId, _input.Amount),
+                    (OrderActivities act) => act.ChargePaymentAsync(orderId, amount),
                     DefaultActivityOptions);
                 break;
 
             case (OrderState.PaymentProcessed, OrderState.Shipped):
                 await Workflow.ExecuteActivityAsync(
-                    (OrderActivities act) => act.NotifyShipmentAsync(_input.OrderId, _input.CustomerEmail),
+                    (OrderActivities act) => act.NotifyShipmentAsync(orderId, email),
                     DefaultActivityOptions);
                 break;
 
             case (OrderState.Shipped, OrderState.DeliveryPendingApproval):
                 await Workflow.ExecuteActivityAsync(
-                    (OrderActivities act) => act.RequestDeliveryApprovalAsync(_input.OrderId, _input.CustomerEmail),
+                    (OrderActivities act) => act.RequestDeliveryApprovalAsync(orderId, email),
                     DefaultActivityOptions);
                 break;
 
             case (OrderState.DeliveryPendingApproval, OrderState.Delivered):
                 await Workflow.ExecuteActivityAsync(
-                    (OrderActivities act) => act.SendDeliveryConfirmationAsync(_input.OrderId, _input.CustomerEmail),
+                    (OrderActivities act) => act.SendDeliveryConfirmationAsync(orderId, email),
                     DefaultActivityOptions);
                 break;
 
             case (OrderState.Pending, OrderState.Cancelled):
             case (OrderState.Confirmed, OrderState.Cancelled):
                 await Workflow.ExecuteActivityAsync(
-                    (OrderActivities act) => act.SendCancellationEmailAsync(_input.OrderId, _input.CustomerEmail),
+                    (OrderActivities act) => act.SendCancellationEmailAsync(orderId, email),
                     DefaultActivityOptions);
                 break;
 
             case (OrderState.PaymentProcessed, OrderState.Cancelled):
                 await Workflow.ExecuteActivityAsync(
-                    (OrderActivities act) => act.RefundPaymentAsync(_input.OrderId, _input.Amount),
+                    (OrderActivities act) => act.RefundPaymentAsync(orderId, amount),
                     DefaultActivityOptions);
                 await Workflow.ExecuteActivityAsync(
-                    (OrderActivities act) => act.SendCancellationEmailAsync(_input.OrderId, _input.CustomerEmail),
+                    (OrderActivities act) => act.SendCancellationEmailAsync(orderId, email),
                     DefaultActivityOptions);
                 break;
 
             case (OrderState.Delivered, OrderState.Refunded):
                 await Workflow.ExecuteActivityAsync(
-                    (OrderActivities act) => act.RefundPaymentAsync(_input.OrderId, _input.Amount),
+                    (OrderActivities act) => act.RefundPaymentAsync(orderId, amount),
                     DefaultActivityOptions);
                 break;
         }
