@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Aspire AppHost",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/WorkflowExperiment.AppHost/WorkflowExperiment.AppHost.csproj"],
+      "port": 15193
+    },
+    {
+      "name": "Worker (standalone)",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/WorkflowExperiment.Worker/WorkflowExperiment.Worker.csproj"],
+      "port": 0
+    }
+  ]
+}

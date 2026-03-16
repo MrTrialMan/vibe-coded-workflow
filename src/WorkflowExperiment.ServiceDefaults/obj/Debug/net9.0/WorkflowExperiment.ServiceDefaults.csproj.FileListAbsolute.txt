@@ -1,0 +1,12 @@
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\bin\Debug\net9.0\WorkflowExperiment.ServiceDefaults.deps.json
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\bin\Debug\net9.0\WorkflowExperiment.ServiceDefaults.dll
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\bin\Debug\net9.0\WorkflowExperiment.ServiceDefaults.pdb
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\obj\Debug\net9.0\WorkflowExperiment.ServiceDefaults.csproj.AssemblyReference.cache
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\obj\Debug\net9.0\WorkflowExperiment.ServiceDefaults.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\obj\Debug\net9.0\WorkflowExperiment.ServiceDefaults.AssemblyInfoInputs.cache
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\obj\Debug\net9.0\WorkflowExperiment.ServiceDefaults.AssemblyInfo.cs
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\obj\Debug\net9.0\WorkflowExperiment.ServiceDefaults.csproj.CoreCompileInputs.cache
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\obj\Debug\net9.0\WorkflowExperiment.ServiceDefaults.dll
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\obj\Debug\net9.0\refint\WorkflowExperiment.ServiceDefaults.dll
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\obj\Debug\net9.0\WorkflowExperiment.ServiceDefaults.pdb
+C:\Users\asusv\RiderProjects\WorkflowExperiment\.claude\worktrees\brave-fermi\src\WorkflowExperiment.ServiceDefaults\obj\Debug\net9.0\ref\WorkflowExperiment.ServiceDefaults.dll
