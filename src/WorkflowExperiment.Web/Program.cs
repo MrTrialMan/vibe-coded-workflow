@@ -6,10 +6,8 @@ builder.AddServiceDefaults();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddServerSideBlazor().AddCircuitOptions(o => o.DetailedErrors = true);
-}
+builder.Services.Configure<Microsoft.AspNetCore.Components.Server.CircuitOptions>(o =>
+    o.DetailedErrors = builder.Environment.IsDevelopment());
 
 builder.Services.AddHttpClient("api", client =>
 {
