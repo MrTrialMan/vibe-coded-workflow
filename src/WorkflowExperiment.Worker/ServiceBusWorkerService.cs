@@ -6,30 +6,30 @@ namespace WorkflowExperiment.Worker;
 
 public class ServiceBusWorkerService : BackgroundService
 {
-    private readonly ServiceBusClient _serviceBusClient;
-    private readonly ITemporalClient _temporalClient;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<ServiceBusWorkerService> _logger;
 
     public ServiceBusWorkerService(
-        ServiceBusClient serviceBusClient,
-        ITemporalClient temporalClient,
+        IServiceProvider serviceProvider,
         ILogger<ServiceBusWorkerService> logger)
     {
-        _serviceBusClient = serviceBusClient;
-        _temporalClient = temporalClient;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var processor = _serviceBusClient.CreateProcessor("workflow-queue");
+        var serviceBusClient = _serviceProvider.GetRequiredService<ServiceBusClient>();
+        var temporalClient = _serviceProvider.GetRequiredService<ITemporalClient>();
+
+        var processor = serviceBusClient.CreateProcessor("workflow-queue");
 
         processor.ProcessMessageAsync += async args =>
         {
             var messageBody = args.Message.Body.ToString();
             _logger.LogInformation("Received message: {Message}", messageBody);
 
-            var handle = await _temporalClient.StartWorkflowAsync(
+            var handle = await temporalClient.StartWorkflowAsync(
                 (SampleWorkflow wf) => wf.RunAsync(messageBody),
                 new WorkflowOptions
                 {
