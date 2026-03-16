@@ -6,6 +6,11 @@ builder.AddServiceDefaults();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddServerSideBlazor().AddCircuitOptions(o => o.DetailedErrors = true);
+}
+
 builder.Services.AddHttpClient("api", client =>
 {
     client.BaseAddress = new Uri("https+http://api");
