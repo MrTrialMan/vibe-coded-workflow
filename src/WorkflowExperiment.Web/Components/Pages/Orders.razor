@@ -4,6 +4,7 @@
 @using System.Net.Http.Json
 @using Microsoft.AspNetCore.SignalR.Client
 @inject IHttpClientFactory HttpClientFactory
+@inject IHttpMessageHandlerFactory MessageHandlerFactory
 
 <PageTitle>Order Workflow</PageTitle>
 
@@ -179,7 +180,10 @@
             await _hubConnection.DisposeAsync();
 
         _hubConnection = new HubConnectionBuilder()
-            .WithUrl(new Uri(CreateClient().BaseAddress!, "/hubs/orders"))
+            .WithUrl("https+http://api/hubs/orders", options =>
+            {
+                options.HttpMessageHandlerFactory = _ => MessageHandlerFactory.CreateHandler("api");
+            })
             .WithAutomaticReconnect()
             .Build();
 
@@ -210,8 +214,15 @@
 
     private async Task WatchOrderAsync(string orderId)
     {
-        await EnsureHubConnectedAsync();
-        await _hubConnection!.InvokeAsync("WatchOrder", orderId);
+        try
+        {
+            await EnsureHubConnectedAsync();
+            await _hubConnection!.InvokeAsync("WatchOrder", orderId);
+        }
+        catch
+        {
+            // SignalR is best-effort — UI still works via manual refresh
+        }
     }
 
     private async Task CreateOrderAsync()
