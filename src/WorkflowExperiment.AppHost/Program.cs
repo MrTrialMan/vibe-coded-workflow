@@ -5,8 +5,8 @@ var temporal = await builder.AddTemporalServerContainer("temporal");
 
 // Azure Service Bus (runs as emulator for local dev)
 var serviceBus = builder.AddAzureServiceBus("servicebus")
-    .RunAsEmulator()
-    .AddServiceBusQueue("workflow-queue");
+    .RunAsEmulator();
+serviceBus.AddServiceBusQueue("workflow-queue");
 
 // API project
 builder.AddProject<Projects.WorkflowExperiment_Api>("api")
