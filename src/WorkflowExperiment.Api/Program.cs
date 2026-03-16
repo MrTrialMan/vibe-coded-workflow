@@ -1,8 +1,10 @@
 using Azure.Messaging.ServiceBus;
+using Microsoft.AspNetCore.SignalR;
 using Scalar.AspNetCore;
 using Temporalio.Client;
 using Temporalio.Exceptions;
 using Temporalio.Extensions.Hosting;
+using WorkflowExperiment.Api.Hubs;
 using WorkflowExperiment.Worker.Workflows.OrderProcessing;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +12,7 @@ builder.AddServiceDefaults();
 
 builder.AddAzureServiceBusClient("servicebus");
 builder.Services.AddOpenApi();
+builder.Services.AddSignalR();
 
 // Temporal client
 var temporalAddress = builder.Configuration.GetConnectionString("temporal") ?? "localhost:7233";
@@ -28,6 +31,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapDefaultEndpoints();
+app.MapHub<OrderHub>("/hubs/orders");
 
 // --- Service Bus workflow endpoint ---
 
@@ -42,7 +46,7 @@ app.MapPost("/api/workflow", async (ServiceBusClient client, WorkflowRequest req
 
 // --- Order workflow endpoints ---
 
-app.MapPost("/api/orders", async (ITemporalClient client, OrderRequest request) =>
+app.MapPost("/api/orders", async (ITemporalClient client, IHubContext<OrderHub> hub, OrderRequest request) =>
 {
     var input = new OrderWorkflowInput(request.OrderId, request.CustomerEmail, request.Amount);
     var handle = await client.StartWorkflowAsync(
@@ -53,12 +57,14 @@ app.MapPost("/api/orders", async (ITemporalClient client, OrderRequest request) 
             TaskQueue = "workflow-task-queue"
         });
 
+    await hub.Clients.Group($"order-{request.OrderId}").SendAsync("OrderStateChanged", request.OrderId, "Pending");
+
     return Results.Accepted(value: new { workflowId = handle.Id, orderId = request.OrderId });
 })
 .WithName("CreateOrder")
 .WithOpenApi();
 
-app.MapPost("/api/orders/{orderId}/signal/{signalName}", async (ITemporalClient client, string orderId, string signalName) =>
+app.MapPost("/api/orders/{orderId}/signal/{signalName}", async (ITemporalClient client, IHubContext<OrderHub> hub, string orderId, string signalName) =>
 {
     var handle = client.GetWorkflowHandle<OrderWorkflow>($"order-{orderId}");
 
@@ -94,7 +100,13 @@ app.MapPost("/api/orders/{orderId}/signal/{signalName}", async (ITemporalClient 
                 return Results.BadRequest(new { error = $"Unknown signal: {signalName}" });
         }
 
-        return Results.Ok(new { message = $"Signal '{signalName}' sent to order {orderId}" });
+        // Brief delay to let the workflow process the signal before querying
+        await Task.Delay(200);
+
+        var newState = await handle.QueryAsync(wf => wf.GetCurrentState());
+        await hub.Clients.Group($"order-{orderId}").SendAsync("OrderStateChanged", orderId, newState.ToString());
+
+        return Results.Ok(new { message = $"Signal '{signalName}' sent to order {orderId}", state = newState.ToString() });
     }
     catch (RpcException ex) when (ex.Code == RpcException.StatusCode.NotFound)
     {
