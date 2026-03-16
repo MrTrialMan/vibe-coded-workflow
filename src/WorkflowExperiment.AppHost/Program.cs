@@ -10,7 +10,9 @@ serviceBus.AddServiceBusQueue("workflow-queue");
 
 // API project
 builder.AddProject<Projects.WorkflowExperiment_Api>("api")
+    .WithReference(temporal)
     .WithReference(serviceBus)
+    .WaitFor(temporal)
     .WaitFor(serviceBus);
 
 // Worker project

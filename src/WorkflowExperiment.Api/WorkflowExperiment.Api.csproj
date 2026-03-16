@@ -10,10 +10,13 @@
     <PackageReference Include="Aspire.Azure.Messaging.ServiceBus" Version="9.5.2" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.7" />
     <PackageReference Include="Scalar.AspNetCore" Version="2.13.9" />
+    <PackageReference Include="Temporalio" Version="1.11.1" />
+    <PackageReference Include="Temporalio.Extensions.Hosting" Version="1.11.1" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\WorkflowExperiment.ServiceDefaults\WorkflowExperiment.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\WorkflowExperiment.Worker\WorkflowExperiment.Worker.csproj" />
   </ItemGroup>
 
 </Project>
