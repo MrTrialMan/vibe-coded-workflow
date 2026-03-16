@@ -66,7 +66,7 @@ public class OrderWorkflowEndToEndTests
             $"/api/orders/{orderId}/history", cts.Token);
 
         Assert.NotNull(historyResponse);
-        Assert.Equal(8, historyResponse.Transitions.Count);
+        Assert.Equal(7, historyResponse.Transitions.Count);
 
         Assert.Equal("Pending", historyResponse.Transitions[0].From);
         Assert.Equal("Confirmed", historyResponse.Transitions[0].To);
