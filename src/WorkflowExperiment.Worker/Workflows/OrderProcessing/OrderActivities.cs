@@ -37,6 +37,13 @@ public class OrderActivities
     }
 
     [Activity]
+    public async Task RequestDeliveryApprovalAsync(string orderId, string email)
+    {
+        _logger.LogInformation("Requesting delivery approval for {OrderId} — notifying {Email}", orderId, email);
+        await Task.Delay(100);
+    }
+
+    [Activity]
     public async Task SendDeliveryConfirmationAsync(string orderId, string email)
     {
         _logger.LogInformation("Sending delivery confirmation for {OrderId} to {Email}", orderId, email);

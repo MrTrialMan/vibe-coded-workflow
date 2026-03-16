@@ -78,6 +78,12 @@ app.MapPost("/api/orders/{orderId}/signal/{signalName}", async (ITemporalClient 
             case "DeliverOrder":
                 await handle.SignalAsync(wf => wf.DeliverOrderAsync());
                 break;
+            case "ApproveDelivery":
+                await handle.SignalAsync(wf => wf.ApproveDeliveryAsync());
+                break;
+            case "RejectDelivery":
+                await handle.SignalAsync(wf => wf.RejectDeliveryAsync());
+                break;
             case "CancelOrder":
                 await handle.SignalAsync(wf => wf.CancelOrderAsync());
                 break;

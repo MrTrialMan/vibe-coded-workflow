@@ -17,7 +17,9 @@ public class OrderWorkflow
         { (OrderState.Pending, "SubmitOrder"), OrderState.Confirmed },
         { (OrderState.Confirmed, "ProcessPayment"), OrderState.PaymentProcessed },
         { (OrderState.PaymentProcessed, "ShipOrder"), OrderState.Shipped },
-        { (OrderState.Shipped, "DeliverOrder"), OrderState.Delivered },
+        { (OrderState.Shipped, "DeliverOrder"), OrderState.DeliveryPendingApproval },
+        { (OrderState.DeliveryPendingApproval, "ApproveDelivery"), OrderState.Delivered },
+        { (OrderState.DeliveryPendingApproval, "RejectDelivery"), OrderState.Shipped },
         { (OrderState.Pending, "CancelOrder"), OrderState.Cancelled },
         { (OrderState.Confirmed, "CancelOrder"), OrderState.Cancelled },
         { (OrderState.PaymentProcessed, "CancelOrder"), OrderState.Cancelled },
@@ -53,6 +55,12 @@ public class OrderWorkflow
 
     [WorkflowSignal]
     public async Task DeliverOrderAsync() => await TransitionAsync("DeliverOrder");
+
+    [WorkflowSignal]
+    public async Task ApproveDeliveryAsync() => await TransitionAsync("ApproveDelivery");
+
+    [WorkflowSignal]
+    public async Task RejectDeliveryAsync() => await TransitionAsync("RejectDelivery");
 
     [WorkflowSignal]
     public async Task CancelOrderAsync() => await TransitionAsync("CancelOrder");
@@ -105,7 +113,13 @@ public class OrderWorkflow
                     DefaultActivityOptions);
                 break;
 
-            case (OrderState.Shipped, OrderState.Delivered):
+            case (OrderState.Shipped, OrderState.DeliveryPendingApproval):
+                await Workflow.ExecuteActivityAsync(
+                    (OrderActivities act) => act.RequestDeliveryApprovalAsync(_input.OrderId, _input.CustomerEmail),
+                    DefaultActivityOptions);
+                break;
+
+            case (OrderState.DeliveryPendingApproval, OrderState.Delivered):
                 await Workflow.ExecuteActivityAsync(
                     (OrderActivities act) => act.SendDeliveryConfirmationAsync(_input.OrderId, _input.CustomerEmail),
                     DefaultActivityOptions);

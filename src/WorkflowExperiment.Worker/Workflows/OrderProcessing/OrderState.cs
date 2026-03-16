@@ -6,6 +6,7 @@ public enum OrderState
     Confirmed,
     PaymentProcessed,
     Shipped,
+    DeliveryPendingApproval,
     Delivered,
     Cancelled,
     Refunded
