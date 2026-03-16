@@ -1,4 +1,6 @@
+using Temporalio.Client;
 using Temporalio.Extensions.Hosting;
+using WorkflowExperiment.Worker;
 using WorkflowExperiment.Worker.Workflows;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -13,6 +15,16 @@ var temporalAddress = builder.Configuration.GetConnectionString("temporal") ?? "
 builder.Services.AddHostedTemporalWorker(temporalAddress, "default", "workflow-task-queue")
     .AddWorkflow<SampleWorkflow>()
     .AddScopedActivities<SampleActivities>();
+
+// Temporal client for starting workflows from the message consumer
+builder.Services.AddTemporalClient(opts =>
+{
+    opts.TargetHost = temporalAddress;
+    opts.Namespace = "default";
+});
+
+// Service Bus message consumer that triggers workflows
+builder.Services.AddHostedService<ServiceBusWorkerService>();
 
 var host = builder.Build();
 host.Run();

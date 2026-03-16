@@ -8,6 +8,11 @@ var serviceBus = builder.AddAzureServiceBus("servicebus")
     .RunAsEmulator()
     .AddServiceBusQueue("workflow-queue");
 
+// API project
+builder.AddProject<Projects.WorkflowExperiment_Api>("api")
+    .WithReference(serviceBus)
+    .WaitFor(serviceBus);
+
 // Worker project
 builder.AddProject<Projects.WorkflowExperiment_Worker>("worker")
     .WithReference(temporal)
