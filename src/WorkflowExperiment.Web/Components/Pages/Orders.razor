@@ -1,0 +1,305 @@
+@page "/orders"
+@rendermode InteractiveServer
+@using System.Net.Http.Json
+@inject IHttpClientFactory HttpClientFactory
+
+<PageTitle>Order Workflow</PageTitle>
+
+<h1>Order Workflow Manager</h1>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <div class="alert alert-danger alert-dismissible">
+        @_error
+        <button type="button" class="btn-close" @onclick="() => _error = null"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(_success))
+{
+    <div class="alert alert-success alert-dismissible">
+        @_success
+        <button type="button" class="btn-close" @onclick="() => _success = null"></button>
+    </div>
+}
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><strong>Create Order</strong></div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <label class="form-label">Order ID</label>
+                    <input class="form-control" @bind="_newOrderId" placeholder="e.g. demo-001" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Customer Email</label>
+                    <input class="form-control" @bind="_newEmail" placeholder="customer@example.com" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Amount</label>
+                    <input class="form-control" type="number" @bind="_newAmount" />
+                </div>
+                <button class="btn btn-primary" @onclick="CreateOrderAsync" disabled="@_loading">Create Order</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><strong>Load Existing Order</strong></div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <label class="form-label">Order ID</label>
+                    <input class="form-control" @bind="_lookupOrderId" placeholder="e.g. demo-001" />
+                </div>
+                <button class="btn btn-secondary" @onclick="LoadOrderAsync" disabled="@_loading">Load</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (_currentOrderId != null)
+{
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Order: @_currentOrderId</strong>
+            <button class="btn btn-sm btn-outline-secondary float-end" @onclick="RefreshAsync" disabled="@_loading">Refresh</button>
+        </div>
+        <div class="card-body">
+            <h4>
+                State: <span class="badge @GetStateBadgeClass()">@_currentState</span>
+            </h4>
+
+            <h5 class="mt-3">Available Actions</h5>
+            @if (_availableSignals.Count == 0)
+            {
+                <p class="text-muted">No actions available (terminal state).</p>
+            }
+            else
+            {
+                <div class="d-flex gap-2 flex-wrap">
+                    @foreach (var signal in _availableSignals)
+                    {
+                        <button class="btn @GetSignalButtonClass(signal)"
+                                @onclick="() => SendSignalAsync(signal)"
+                                disabled="@_loading">
+                            @FormatSignalName(signal)
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (_history.Count > 0)
+    {
+        <div class="card">
+            <div class="card-header"><strong>Transition History</strong></div>
+            <div class="card-body">
+                <table class="table table-sm table-striped">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>From</th>
+                            <th>Signal</th>
+                            <th>To</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < _history.Count; i++)
+                        {
+                            var t = _history[i];
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td>@t.From</td>
+                                <td><code>@t.Signal</code></td>
+                                <td>@t.To</td>
+                                <td>@t.Timestamp?.ToString("HH:mm:ss")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private string _newOrderId = "";
+    private string _newEmail = "customer@example.com";
+    private decimal _newAmount = 99.99m;
+    private string _lookupOrderId = "";
+
+    private string? _currentOrderId;
+    private string? _currentState;
+    private List<TransitionDto> _history = new();
+    private List<string> _availableSignals = new();
+
+    private bool _loading;
+    private string? _error;
+    private string? _success;
+
+    // Maps state -> available signals (mirrors the workflow's transition table)
+    private static readonly Dictionary<string, List<string>> SignalsByState = new()
+    {
+        ["Pending"] = ["SubmitOrder", "CancelOrder"],
+        ["Confirmed"] = ["ProcessPayment", "CancelOrder"],
+        ["PaymentProcessed"] = ["ShipOrder", "CancelOrder"],
+        ["Shipped"] = ["DeliverOrder"],
+        ["DeliveryPendingApproval"] = ["ApproveDelivery", "RejectDelivery"],
+        ["Delivered"] = ["RefundOrder"],
+        ["Cancelled"] = [],
+        ["Refunded"] = [],
+    };
+
+    private HttpClient CreateClient() => HttpClientFactory.CreateClient("api");
+
+    private async Task CreateOrderAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newOrderId)) return;
+        _loading = true;
+        _error = null;
+        _success = null;
+
+        try
+        {
+            using var client = CreateClient();
+            var response = await client.PostAsJsonAsync("/api/orders", new
+            {
+                orderId = _newOrderId,
+                customerEmail = _newEmail,
+                amount = _newAmount
+            });
+
+            if (response.IsSuccessStatusCode)
+            {
+                _currentOrderId = _newOrderId;
+                _success = $"Order '{_newOrderId}' created successfully.";
+                await RefreshAsync();
+            }
+            else
+            {
+                _error = $"Failed to create order: {response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadOrderAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_lookupOrderId)) return;
+        _currentOrderId = _lookupOrderId;
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_currentOrderId == null) return;
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            using var client = CreateClient();
+
+            var stateResponse = await client.GetFromJsonAsync<StateResponse>($"/api/orders/{_currentOrderId}/state");
+            _currentState = stateResponse?.State;
+
+            var historyResponse = await client.GetFromJsonAsync<HistoryResponse>($"/api/orders/{_currentOrderId}/history");
+            _history = historyResponse?.Transitions?.ToList() ?? [];
+
+            _availableSignals = _currentState != null && SignalsByState.TryGetValue(_currentState, out var signals)
+                ? signals
+                : [];
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load order: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SendSignalAsync(string signal)
+    {
+        if (_currentOrderId == null) return;
+        _loading = true;
+        _error = null;
+        _success = null;
+
+        try
+        {
+            using var client = CreateClient();
+            var response = await client.PostAsync($"/api/orders/{_currentOrderId}/signal/{signal}", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                _success = $"Signal '{FormatSignalName(signal)}' sent.";
+                await RefreshAsync();
+            }
+            else
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                _error = $"Signal failed ({response.StatusCode}): {body}";
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string GetStateBadgeClass() => _currentState switch
+    {
+        "Pending" => "bg-secondary",
+        "Confirmed" => "bg-info",
+        "PaymentProcessed" => "bg-primary",
+        "Shipped" => "bg-warning text-dark",
+        "DeliveryPendingApproval" => "bg-warning text-dark",
+        "Delivered" => "bg-success",
+        "Cancelled" => "bg-danger",
+        "Refunded" => "bg-dark",
+        _ => "bg-secondary"
+    };
+
+    private string GetSignalButtonClass(string signal) => signal switch
+    {
+        "CancelOrder" => "btn-outline-danger",
+        "RefundOrder" => "btn-outline-warning",
+        "ApproveDelivery" => "btn-success",
+        "RejectDelivery" => "btn-outline-danger",
+        _ => "btn-outline-primary"
+    };
+
+    private static string FormatSignalName(string signal) => signal switch
+    {
+        "SubmitOrder" => "Submit Order",
+        "ProcessPayment" => "Process Payment",
+        "ShipOrder" => "Ship Order",
+        "DeliverOrder" => "Deliver Order",
+        "ApproveDelivery" => "Approve Delivery",
+        "RejectDelivery" => "Reject Delivery",
+        "CancelOrder" => "Cancel Order",
+        "RefundOrder" => "Refund Order",
+        _ => signal
+    };
+
+    private record StateResponse(string? OrderId, string? State);
+    private record HistoryResponse(List<TransitionDto>? Transitions);
+    private record TransitionDto(string? From, string? To, string? Signal, DateTime? Timestamp);
+}

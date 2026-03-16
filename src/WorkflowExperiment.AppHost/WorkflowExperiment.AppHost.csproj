@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\WorkflowExperiment.Worker\WorkflowExperiment.Worker.csproj" IsAspireProjectResource="true" />
     <ProjectReference Include="..\WorkflowExperiment.Api\WorkflowExperiment.Api.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\WorkflowExperiment.Web\WorkflowExperiment.Web.csproj" IsAspireProjectResource="true" />
   </ItemGroup>
 
 </Project>
